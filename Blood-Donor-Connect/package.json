@@ -1,0 +1,25 @@
+{
+  "name": "blood-donor-connect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blood Donor Connect — Every Drop Connects a Life. Scalable Blood Donation Management System.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c red,cyan \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "npm --workspace=client run dev",
+    "dev:server": "npm --workspace=server run dev",
+    "build": "npm --workspace=server run build && npm --workspace=client run build",
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "db:migrate": "npm --workspace=server run db:migrate",
+    "start": "npm --workspace=server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

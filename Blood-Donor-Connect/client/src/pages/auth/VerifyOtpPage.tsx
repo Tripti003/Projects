@@ -1,0 +1,206 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, KeyRound, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/FormField';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { authService } from '@/services/networkService';
+import { ROLE_LABELS, type UserRole } from '@/types/domain';
+import { AuthShell } from './AuthShell';
+
+export function VerifyOtpPage() {
+  const location = useLocation();
+  const state = (location.state as {
+    email?: string;
+    role?: UserRole;
+    deliveryConfigured?: boolean;
+    deliveryNotice?: string;
+    devOtpPreview?: string;
+  } | null) ?? null;
+
+  const [email, setEmail] = useState(state?.email ?? '');
+  const [otp, setOtp] = useState('');
+  const [devPreview, setDevPreview] = useState(state?.devOtpPreview ?? '');
+  const [deliveryConfigured, setDeliveryConfigured] = useState(state?.deliveryConfigured ?? false);
+  const [deliveryNotice, setDeliveryNotice] = useState(
+    state?.deliveryNotice ??
+      'External email/SMS delivery is not configured in this local environment. Use the local development OTP preview when enabled.'
+  );
+  const [cooldown, setCooldown] = useState(0);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const { verifyOtp } = useAuth();
+  const { pushToast } = useToast();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function handleVerify(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (!email.trim()) {
+      setErrorMsg('Email address is required.');
+      return;
+    }
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setErrorMsg('Please enter the 6-digit numeric verification code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const user = await verifyOtp(email.trim(), otp.trim());
+      pushToast(`Account verified! Welcome to your ${ROLE_LABELS[user.role]} portal.`, 'success');
+      navigate(`/portal/${user.role}`, { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'OTP verification failed';
+      setErrorMsg(msg);
+      pushToast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email.trim() || cooldown > 0) return;
+    setErrorMsg('');
+    try {
+      const res = await authService.resendOtp(email.trim());
+      if (res.alreadyVerified) {
+        pushToast('This email is already verified. Please sign in.', 'info');
+        navigate('/login', { state: { prefillEmail: email.trim() } });
+        return;
+      }
+      if (res.devOtpPreview) {
+        setDevPreview(res.devOtpPreview);
+      }
+      if (typeof res.deliveryConfigured === 'boolean') {
+        setDeliveryConfigured(res.deliveryConfigured);
+      }
+      if (res.deliveryNotice) {
+        setDeliveryNotice(res.deliveryNotice);
+      }
+      setCooldown(30);
+      pushToast(
+        res.deliveryConfigured
+          ? 'A new 6-digit verification code has been dispatched.'
+          : 'New local OTP challenge generated (no external SMTP/SMS configured).',
+        res.deliveryConfigured ? 'success' : 'info'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to resend code';
+      setErrorMsg(msg);
+      pushToast(msg, 'error');
+    }
+  }
+
+  return (
+    <AuthShell
+      title="Verify your email address"
+      subtitle={
+        deliveryConfigured
+          ? 'Enter the 6-digit One-Time Password (OTP) delivered to your registered contact to activate your Blood Donor Connect account.'
+          : 'Complete 6-digit OTP verification below. External email/SMS delivery is inactive until provider credentials are configured.'
+      }
+      asideExtra={
+        <div className="space-y-3">
+          {!deliveryConfigured && (
+            <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#172B4D]">
+              <p className="font-heading font-bold text-[#B45309]">
+                Delivery Provider Status: Local Sandbox
+              </p>
+              <p className="mt-1 leading-relaxed text-[#667085]">{deliveryNotice}</p>
+            </div>
+          )}
+          {devPreview && (
+            <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs text-[#172B4D]">
+              <p className="font-heading font-bold text-[#21966B]">
+                Local Verification OTP Preview
+              </p>
+              <p className="mt-1 text-[#667085]">
+                Development-only code generated by the backend OTP challenge:
+              </p>
+              <p className="mt-2 font-heading text-2xl font-extrabold tracking-[0.25em] text-[#172B4D]">
+                {devPreview}
+              </p>
+            </div>
+          )}
+        </div>
+      }
+    >
+      <div className="mb-6 flex items-center gap-3 border-b border-[#F2F4F7] pb-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF1F3] text-[#C6283D]">
+          <KeyRound className="h-5 w-5" />
+        </div>
+        <div>
+          <h2 className="font-heading text-lg font-bold text-[#172B4D]">OTP Verification</h2>
+          <p className="text-xs text-[#667085]">
+            {state?.role ? `Activating ${ROLE_LABELS[state.role]} account` : '10-minute code validity'}
+          </p>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#FECDD3] bg-[#FFF1F3] px-3.5 py-3 text-xs font-medium text-[#C6283D]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <form onSubmit={(e) => void handleVerify(e)} className="space-y-4">
+        <Input
+          label="Registered Email Address"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@organization.org"
+          required
+        />
+
+        <Input
+          label="6-Digit Verification Code"
+          inputMode="numeric"
+          maxLength={6}
+          placeholder="123456"
+          value={otp}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          className="font-heading text-lg font-bold tracking-[0.3em]"
+          required
+        />
+
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          isLoading={loading}
+          leftIcon={<CheckCircle2 className="h-4 w-4" />}
+        >
+          Verify &amp; Enter Portal
+        </Button>
+      </form>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F2F4F7] pt-4 text-xs">
+        <button
+          type="button"
+          disabled={cooldown > 0 || !email.trim()}
+          onClick={() => void handleResend()}
+          className="inline-flex items-center gap-1.5 font-semibold text-[#C6283D] hover:underline disabled:cursor-not-allowed disabled:text-[#98A2B3]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend verification code'}
+        </button>
+
+        <Link to="/login" className="font-semibold text-[#667085] hover:text-[#172B4D]">
+          Back to Login
+        </Link>
+      </div>
+    </AuthShell>
+  );
+}

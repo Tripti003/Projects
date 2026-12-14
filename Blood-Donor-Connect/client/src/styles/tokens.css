@@ -1,0 +1,50 @@
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --color-primary: #C6283D;
+  --color-primary-hover: #A81F32;
+  --color-accent: #E63950;
+  --color-navy: #172B4D;
+  --color-surface: #FFFFFF;
+  --color-canvas: #F7F8FC;
+  --color-muted: #667085;
+  --color-success: #21966B;
+  --color-border: #E4E7EC;
+}
+
+:root {
+  /* Brand & Clinical Palette */
+  --bdc-primary-red: #C6283D;
+  --bdc-primary-red-hover: #A81F32;
+  --bdc-accent-red: #E63950;
+  --bdc-rose-tint: #FFF1F3;
+  --bdc-navy: #172B4D;
+  --bdc-navy-soft: #253D66;
+  --bdc-bg: #F7F8FC;
+  --bdc-white: #FFFFFF;
+  --bdc-grey: #667085;
+  --bdc-grey-light: #98A2B3;
+  --bdc-border: #E6E9F2;
+  --bdc-success: #21966B;
+  --bdc-success-tint: #ECFDF5;
+  --bdc-warning: #D97706;
+  --bdc-warning-tint: #FFFBEB;
+
+  /* Typography */
+  --bdc-font-heading: 'Plus Jakarta Sans', sans-serif;
+  --bdc-font-body: 'Inter', sans-serif;
+
+  /* Radii */
+  --bdc-radius-sm: 0.5rem;
+  --bdc-radius-md: 0.875rem;
+  --bdc-radius-lg: 1.25rem;
+  --bdc-radius-xl: 1.75rem;
+
+  /* Soft SaaS Elevation Shadows */
+  --bdc-shadow-xs: 0 1px 2px rgba(23, 43, 77, 0.04);
+  --bdc-shadow-sm: 0 4px 14px rgba(23, 43, 77, 0.05);
+  --bdc-shadow-md: 0 10px 30px rgba(23, 43, 77, 0.07);
+  --bdc-shadow-lg: 0 20px 50px rgba(23, 43, 77, 0.1);
+  --bdc-shadow-primary: 0 10px 24px rgba(198, 40, 61, 0.22);
+}
